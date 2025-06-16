@@ -35,11 +35,12 @@ settings.accesslevels = AccessLevel.getAccessLevels()
 # Get current date and time
 currentDate = DataBase.getTime()
 
+
 def main():
     """
     Função principal que atualiza o banco de dados com novas informações.
     """
-    
+
     # Get all updates from collaborators
     usuarios = Colaborador.getAllUpdates(settings.lastUpdated)
 
@@ -63,26 +64,26 @@ def main():
 
     # Update patients
     Paciente.updatePacientes(pacientes)
-    
+
     # Liberações recorrentes
     pacientes_liberados = Paciente.getLiberacoes(settings.lastUpdated)
     for paciente_liberado in pacientes_liberados:
-      if paciente_liberado["CHState"] == 1:
-        Paciente.desativarPaciente(paciente_liberado["IdNumber"])
-      elif paciente_liberado["CHState"] == 0:
-        Paciente.ativarPaciente(paciente_liberado["IdNumber"])
+        if paciente_liberado["CHState"] == 1:
+            Paciente.desativarPaciente(paciente_liberado["IdNumber"])
+        elif paciente_liberado["CHState"] == 0:
+            Paciente.ativarPaciente(paciente_liberado["IdNumber"])
 
     # Update time
     helper.updateTime(currentDate)
-    
+
 
 if __name__ == "__main__":
     if api_check(settings.baseUrl):
-      # Call main function
-      main()
+        # Call main function
+        main()
 
-      # Print current date and time
-      print(currentDate)
+        # Print current date and time
+        print(currentDate)
 
     # Exit program
     exit()
