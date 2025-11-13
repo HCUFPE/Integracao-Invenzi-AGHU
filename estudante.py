@@ -12,7 +12,6 @@ from colaborador import Colaborador
 from decorators import verificar_resposta
 
 class Estudante:
-    @verificar_resposta
     @staticmethod
     def getEstudanteByIdNumber(IdNumber):
         try:
@@ -89,7 +88,6 @@ class Estudante:
             helper.printRed(f"Erro Ao Atualizar Colaborador: {error}")
             return False
 
-    @verificar_resposta
     @staticmethod
     def createEstudante(estudante):
         estudanteData = {
@@ -122,7 +120,8 @@ class Estudante:
                     f'Erro ao criar estudante: {estudante["FirstName"]} - {estudante["IdNumber"]}'
                 )
                 helper.printRed(requestEstudante.text)
-        except requests.exceptions as error:
+                return None
+        except requests.exceptions.RequestException as error:
             helper.printRed(error)
             return None
     @staticmethod
@@ -136,7 +135,7 @@ class Estudante:
                 verify=False,
             )
             return True
-        except requests.exceptions as error:
+        except requests.exceptions.RequestException as error:
             helper.printRed(error)
             return False
         

@@ -9,53 +9,91 @@ copyright: Filipe Aguiar
 
 #This specifies the autogeneration portion
 pages:
-  - page: "modules/colaborador.md"
-    source: "colaborador.py"
-    classes:
-      - Colaborador
+  - page: "modules/criptografar.md"
+    source: "criptografar.py"
+    functions:
+      - encrypt
+      - decrypt
 
-  - page: "modules/combolists.md"
-    source: "combolists.py"
-    classes:
-      - ComboList
+  - page: "modules/sincronizar_datas.md"
+    source: "sincronizar_datas.py"
+    functions:
+      - sincronizar
 
-  - page: "modules/accesslevel.md"
-    source: "accesslevel.py"
-    classes:
-      - AccessLevel
+  - page: "modules/decorators.md"
+    source: "decorators.py"
+    functions:
+      - verificar_resposta
+      - salvar_erro_no_log
 
   - page: "modules/paciente.md"
     source: "paciente.py"
     classes:
       - Paciente
 
-  - page: "modules/database.md"
-    source: "database.py"
-    classes:
-      - DataBase
-
-  - page: "modules/acompanhante.md"
-    source: "acompanhante.py"
-    classes:
-      - Acompanhante
+  - page: "modules/importar_estudantes.md"
+    source: "importar_estudantes.py"
+    functions:
+      - parse_date
+      - get_estudantes_from_google_sheets
+      - get_lista_grupo
+      - get_lista_curso
+      - clean_cpf
+      - format_date
 
   - page: "modules/estudante.md"
     source: "estudante.py"
     classes:
       - Estudante
 
+  - page: "modules/acompanhante.md"
+    source: "acompanhante.py"
+    classes:
+      - Acompanhante
+
+  - page: "modules/combolists.md"
+    source: "combolists.py"
+    classes:
+      - ComboList
+
+  - page: "modules/database.md"
+    source: "database.py"
+    classes:
+      - DataBase
+
+  - page: "modules/accesslevel.md"
+    source: "accesslevel.py"
+    classes:
+      - AccessLevel
+
   - page: "modules/settings.md"
     source: "settings.py"
     functions:
       - init
 
-  - page: "modules/helperfunctions.md"
-    source: "helperfunctions.py"
-    classes:
-      - helper
+  - page: "modules/automate_mkdocs.md"
+    source: "automate_mkdocs.py"
+    functions:
+      - add_val
+      - automate_mkdocs_from_docstring
+      - automate_nav_structure
+      - fix
+      - indent
 
   - page: "modules/card.md"
     source: "card.py"
     classes:
       - Card
+
+  - page: "modules/colaborador.md"
+    source: "colaborador.py"
+    classes:
+      - Colaborador
+
+  - page: "modules/helperfunctions.md"
+    source: "helperfunctions.py"
+    classes:
+      - helper
+    functions:
+      - api_check
 
