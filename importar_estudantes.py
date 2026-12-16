@@ -1,4 +1,5 @@
 from estudante import Estudante
+from time import sleep
 from requests import get as api
 from dotenv import load_dotenv
 from os import getenv
@@ -219,6 +220,7 @@ def main():
             }
 
             print(json.dumps(estudanteData, indent=4, default=str))
+        sleep(settings.api_delay)
 
 
 if __name__ == "__main__":

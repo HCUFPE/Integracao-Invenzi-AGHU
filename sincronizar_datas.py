@@ -11,7 +11,8 @@ def sincronizar():
   
   result = requests.get(
     f"{settings.baseUrl}/cardholders?ChType=8&limit=5000",
-    verify=False
+    verify=False,
+    timeout=30
     )
   # print(
   #   f"{settings.baseUrl}/cardholders?ChType=8&limit=5000",
@@ -37,9 +38,10 @@ def sincronizar():
       result = requests.put(
         f"{settings.baseUrl}/cardholders",
         json=estudante,
-        verify=False
+        verify=False,
+        timeout=30
       )
-      sleep(0.1)
+      sleep(settings.api_delay)
       if result.status_code != 204:
         file.write(f"{estudante['CHID']}\t{estudante['FirstName']}\t\t{result.status_code}\n")
 

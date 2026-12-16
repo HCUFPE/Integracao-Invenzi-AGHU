@@ -1,5 +1,6 @@
 import requests
 import json
+from time import sleep
 from helperfunctions import helper
 import settings
 from database import DataBase
@@ -35,6 +36,7 @@ class Acompanhante:
                             invenziAcompanhante["CHID"],
                             invenziPaciente[0]["CHID"],
                         )
+            sleep(settings.api_delay)
 
     @staticmethod
     def getAcompanhanteById(idNumber):
@@ -43,6 +45,7 @@ class Acompanhante:
                 f"{settings.baseUrl}/cardholders?IdNumber={idNumber}&ChType=7",
                 headers={"Content-Type": "application/json"},
                 verify=False,
+                timeout=30
             )
             if response.status_code != 200:
                 print(f"Error: {response.json()}")  # type: ignore
@@ -55,7 +58,7 @@ class Acompanhante:
     @staticmethod
     def createAcompanhante(acompanhante):
         try:
-            helper.printOrange(f"Criando Acompanhante {acompanhante['IdNumber']}")
+            helper.printOrange(f"Criando Acompanhante: {acompanhante.get('FirstName', '')} - {acompanhante.get('IdNumber')}")
             acompanhanteData = {
                 "ChType": 7,
                 "IdNumber": acompanhante["IdNumber"],
@@ -70,6 +73,7 @@ class Acompanhante:
                 data=json.dumps(acompanhanteData, default=str),
                 headers={"Content-Type": "application/json"},
                 verify=False,
+                timeout=30
             )
             return response.json()
         except requests.HTTPError as error:
@@ -94,6 +98,7 @@ class Acompanhante:
                 data=json.dumps(linkedData, default=str),
                 headers={"Content-Type": "application/json"},
                 verify=False,
+                timeout=30
             )
             if response.status_code == 201:
                 helper.printGreen(

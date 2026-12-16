@@ -73,6 +73,7 @@ class AccessLevel:
             f"{settings.baseUrl}/cardholders/{cardholder_CHID}/accessLevels/{accessLevelId}",
             json={"AccessLevelID": accessLevelId},
             verify=False,
+            timeout=30
         )
         helper.printGreen(
             f"Acesso {accessLevel} adicionado ao usuário {cardholder_CHID}"
@@ -87,6 +88,7 @@ class AccessLevel:
         response = requests.delete(
             f"{settings.baseUrl}/cardholders/{cardholder_CHID}/accessLevels/{accessLevelId}",
             verify=False,
+            timeout=30
         )
         print(f"Removendo Nível de Acesso '{accessLevel}'")
         return response.status_code == 204

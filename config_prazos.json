@@ -1,0 +1,37 @@
+{
+  "ACOMPANHANTE": {
+    "dias_inatividade": 3,
+    "ativo_para_liberacao": true,
+    "descricao": "Acompanhantes com trânsito nulo ou anterior ao prazo"
+  },
+  "COLABORADOR": {
+    "dias_inatividade": 60,
+    "ativo_para_liberacao": true,
+    "descricao": "Colaboradores com trânsito nulo ou anterior ao prazo"
+  },
+  "ESTUDANTE": {
+    "dias_inatividade": 180,
+    "ativo_para_liberacao": true,
+    "descricao": "Estudantes com trânsito nulo ou anterior ao prazo"
+  },
+  "VISITANTE": {
+    "dias_inatividade": 365,
+    "ativo_para_liberacao": true,
+    "descricao": "Visitantes com trânsito nulo ou anterior ao prazo"
+  },
+  "DOCENTE": {
+    "dias_inatividade": 180,
+    "ativo_para_liberacao": false,
+    "descricao": "Docentes (geralmente não elegíveis para inativação automática)"
+  },
+  "PACIENTE": {
+    "dias_inatividade": 180,
+    "ativo_para_liberacao": true,
+    "descricao": "Pacientes (geralmente não elegíveis para inativação automática)"
+  },
+  "DESCONHECIDO": {
+    "dias_inatividade": 365,
+    "ativo_para_liberacao": false,
+    "descricao": "Cadastros não classificados"
+  }
+}

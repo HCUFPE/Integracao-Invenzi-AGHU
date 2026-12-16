@@ -26,17 +26,25 @@ load_dotenv()
 # Initialize settings
 settings.init()
 
-# Get combo fields
-settings.combofields = ComboList.getComboLists()
 
-# Get access levels
-settings.accesslevels = AccessLevel.getAccessLevels()
+def initialize_dependencies():
+    """Carrega metadados somente depois que a API estiver disponível."""
 
-# Get current date and time
-currentDate = DataBase.getTime()
+    combofields = ComboList.getComboLists()
+    if not combofields:
+        helper.printRed("Falha ao carregar ComboFields. Encerrando")
+        return False
+    settings.combofields = combofields
+
+    accesslevels = AccessLevel.getAccessLevels()
+    if not accesslevels:
+        helper.printRed("Falha ao carregar AccessLevels. Encerrando")
+        return False
+    settings.accesslevels = accesslevels
+    return True
 
 
-def main():
+def main(currentDate):
     """
     Função principal que atualiza o banco de dados com novas informações.
     """
@@ -48,13 +56,13 @@ def main():
     colaboradores = Colaborador.getColaboradores(usuarios)
 
     # Get students
-    estudantes = Estudante.getEstudantes(usuarios)
+    # estudantes = Estudante.getEstudantes(usuarios)
 
     # Update collaborators
     Colaborador.updateColaboradores(colaboradores)
 
     # Update students
-    Estudante.updateEstudantes(estudantes)
+    # Estudante.updateEstudantes(estudantes)
 
     # Sync companions
     Acompanhante.syncAcompanhantes(settings.lastUpdated)
@@ -78,12 +86,13 @@ def main():
 
 
 if __name__ == "__main__":
-    if api_check(settings.baseUrl):
-        # Call main function
-        main()
+    if not api_check(settings.baseUrl):
+        exit(1)
 
-        # Print current date and time
-        print(currentDate)
+    if not initialize_dependencies():
+        exit(1)
 
-    # Exit program
+    currentDate = DataBase.getTime()
+    main(currentDate)
+    print(currentDate)
     exit()

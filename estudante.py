@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta
 import re
+from time import sleep
 import requests
 import json
 from helperfunctions import helper
@@ -18,6 +19,7 @@ class Estudante:
             colaborador = requests.get(
                 f"{settings.baseUrl}/cardholders?IdNumber={IdNumber}&ChType=8&includeTables=Cards",
                 verify=False,
+                timeout=30
             )
             colaborador.raise_for_status()
 
@@ -44,12 +46,13 @@ class Estudante:
                     Estudante.updateEstudante(newEstudante, estudante)
             else:
                 Estudante.updateEstudante(invenziEstudante[0], estudante)
+            sleep(settings.api_delay)
         return estudantes
 
     @staticmethod
     def updateEstudante(estudanteInvenzi, estudanteAGHU):
         helper.printOrange(
-            f'Atualizando Estudante: {estudanteInvenzi["FirstName"]} - {estudanteInvenzi["IdNumber"]}'
+            f'Verificando Estudante: {estudanteInvenzi.get("FirstName", "")} - {estudanteInvenzi.get("IdNumber")}'
         )
         if estudanteInvenzi["Cards"]:
             if (
@@ -60,32 +63,56 @@ class Estudante:
         AccessLevel.addAccessLevel(estudanteInvenzi["CHID"], "Acesso estudante")
         if estudanteAGHU["AuxLst01"] == "RESIDENTE":
             AccessLevel.addAccessLevel(estudanteInvenzi["CHID"], "Acesso Refeitório")
-        estudanteInvenzi["IdNumber"] = estudanteAGHU["IdNumber"]
-        estudanteInvenzi["FirstName"] = estudanteAGHU["FirstName"]
-        estudanteInvenzi["AuxText02"] = estudanteAGHU["AuxText02"]
-        estudanteInvenzi["AuxText04"] = estudanteAGHU["AuxText04"]
-        estudanteInvenzi["AuxDte02"] = estudanteAGHU["AuxDte02"]
-        estudanteInvenzi["AuxDte03"] = estudanteAGHU["AuxDte03"]
-        estudanteInvenzi["CHState"] = estudanteAGHU["CHState"]
-        estudanteInvenzi["AuxLst01"] = ComboList.getIndex(
-            8, "AuxLst01", estudanteAGHU["AuxLst01"]
-        )
-        estudanteInvenzi["AuxLst02"] = ComboList.getIndex(
-            8, "AuxLst02", estudanteAGHU["AuxLst02"]
-        )
+
+        campos_mapeados = {
+            "IdNumber": estudanteAGHU["IdNumber"],
+            "FirstName": estudanteAGHU["FirstName"],
+            "AuxText02": estudanteAGHU["AuxText02"],
+            "AuxText04": estudanteAGHU["AuxText04"],
+            "AuxDte02": estudanteAGHU["AuxDte02"],
+            "AuxDte03": estudanteAGHU["AuxDte03"],
+            "CHState": estudanteAGHU["CHState"],
+            "AuxLst01": ComboList.getIndex(8, "AuxLst01", estudanteAGHU["AuxLst01"]),
+            "AuxLst02": ComboList.getIndex(8, "AuxLst02", estudanteAGHU["AuxLst02"])
+        }
+
+        precisa_atualizar = False
+        for chave, valor_novo in campos_mapeados.items():
+            valor_atual = estudanteInvenzi.get(chave)
+            if str(valor_atual).replace('T', ' ') != str(valor_novo).replace('T', ' '):
+                estudanteInvenzi[chave] = valor_novo
+                precisa_atualizar = True
+
+        if not precisa_atualizar:
+            helper.printGreen(f"Skip Estudante: {estudanteAGHU.get('FirstName', '')} - {estudanteAGHU.get('IdNumber')} (Já sincronizado)")
+            return True
+
         try:
-            response = requests.put(
-                f"{settings.baseUrl}/cardholders",
-                data=json.dumps(estudanteInvenzi, default=str),
-                headers={"Content-Type": "application/json"},
-                verify=False,
-            )
+            max_retries = 3
+            for attempt in range(max_retries):
+                try:
+                    response = requests.put(
+                        f"{settings.baseUrl}/cardholders",
+                        data=json.dumps(estudanteInvenzi, default=str),
+                        headers={"Content-Type": "application/json"},
+                        verify=False,
+                        timeout=60
+                    )
+                    break
+                except (requests.exceptions.ReadTimeout, requests.exceptions.ConnectTimeout) as e:
+                    if attempt < max_retries - 1:
+                        helper.printOrange(f"Timeout ao atualizar Estudante: {estudanteInvenzi.get('FirstName', '')} - {estudanteInvenzi.get('IdNumber')}. Tentando novamente ({attempt + 1}/{max_retries})...")
+                        sleep(2)
+                    else:
+                        raise e
+
             if response.status_code == 204:
+                helper.printGreen(f"Atualizado Estudante: {estudanteInvenzi.get('FirstName', '')} - {estudanteInvenzi.get('IdNumber')}")
                 return True
             else:
                 return False
         except Exception as error:
-            helper.printRed(f"Erro Ao Atualizar Colaborador: {error}")
+            helper.printRed(f"Erro ao atualizar Estudante: {estudanteInvenzi.get('FirstName', '')} - {estudanteInvenzi.get('IdNumber')} | {error}")
             return False
 
     @staticmethod
@@ -104,7 +131,7 @@ class Estudante:
             "AuxLst02": ComboList.getIndex(8, "AuxLst02", estudante["AuxLst02"]),
         }
         helper.printOrange(
-            f'Criando Estudante: {estudante["FirstName"]} - {estudante["IdNumber"]}'
+            f'Criando Estudante: {estudante.get("FirstName", "")} - {estudante.get("IdNumber")}'
         )
         try:
             requestEstudante = requests.post(
@@ -112,12 +139,14 @@ class Estudante:
                 data=json.dumps(estudanteData, default=str),
                 headers={"Content-Type": "application/json"},
                 verify=False,
+                timeout=30
             )
             if requestEstudante.status_code == 201:
+                helper.printGreen(f"Criado Estudante: {estudante.get('FirstName', '')} - {estudante.get('IdNumber')}")
                 return requestEstudante.json()
             else:
                 helper.printRed(
-                    f'Erro ao criar estudante: {estudante["FirstName"]} - {estudante["IdNumber"]}'
+                    f'Erro ao criar Estudante: {estudante.get("FirstName", "")} - {estudante.get("IdNumber")}'
                 )
                 helper.printRed(requestEstudante.text)
                 return None
@@ -133,6 +162,7 @@ class Estudante:
                 data=json.dumps(user, default=str),
                 headers={"Content-Type": "application/json"},
                 verify=False,
+                timeout=30
             )
             return True
         except requests.exceptions.RequestException as error:
@@ -144,6 +174,7 @@ class Estudante:
         estudantes = requests.get(
             f"{settings.baseUrl}/cardholders/searchGeneric?filter.cHType=8&filter.cHState=0&limit=10000&includeTables=Cards",
             verify=False,
+            timeout=30
         )
 
         estudantes = estudantes.json()
@@ -159,3 +190,4 @@ class Estudante:
                         f'Ativando Cartão: {estudante["FirstName"]} - {estudante["IdNumber"]}'
                     )
                     Card.activateCard(estudante["Cards"][0])
+            sleep(settings.api_delay)

@@ -12,5 +12,6 @@ SELECT
       END AS modificado
     FROM   AGH.AIP_PACIENTES AS P   
     WHERE   (P.criado_em > '{}' OR P.dt_recadastro > '{}')
+    AND P.prontuario IS NOT NULL
     AND dt_obito is null
     ORDER BY 1

@@ -23,6 +23,7 @@ class Card:
                 data=json.dumps(newCard),
                 headers={"Content-Type": "application/json"},
                 verify=False,
+                timeout=30
             )
 
             if not createCardRequest.ok:
@@ -45,6 +46,7 @@ class Card:
                 data=json.dumps(card),
                 headers={"Content-Type": "application/json"},
                 verify=False,
+                timeout=30
             )
 
             if not assignCardRequest.ok:
@@ -65,7 +67,7 @@ class Card:
         print(f"Buscando cartões do usuário {colaboradorId}")
         try:
             getCardsRequest = requests.get(
-                f"{settings.baseUrl}/cardholders/{colaboradorId}/cards", verify=False
+                f"{settings.baseUrl}/cardholders/{colaboradorId}/cards", verify=False, timeout=30
             )
 
             if not getCardsRequest.ok:
@@ -84,7 +86,7 @@ class Card:
         print(f"Buscando cartão {CardClearCode}")
         try:
             getCardRequest = requests.get(
-                f"{settings.baseUrl}/cards?ClearCode={CardClearCode}", verify=False
+                f"{settings.baseUrl}/cards?ClearCode={CardClearCode}", verify=False, timeout=30
             )
 
             if not getCardRequest.ok:
@@ -105,6 +107,7 @@ class Card:
                 data=json.dumps(card, default=str),
                 headers={"Content-Type": "application/json"},
                 verify=False,
+                timeout=30
             )
             print(f"Cartão {card['CardNumber']} ativado")
         except Exception as error:

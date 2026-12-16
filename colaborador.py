@@ -1,5 +1,6 @@
 import requests
 import json
+from time import sleep
 from helperfunctions import helper
 from card import Card
 from combolists import ComboList
@@ -15,6 +16,7 @@ class Colaborador:
             colaborador = requests.get(
                 f"{settings.baseUrl}/cardholders?IdNumber={IdNumber}&ChType=3&includeTables=Cards",
                 verify=False,
+                timeout=30
             )
             colaborador.raise_for_status()
             return colaborador.json()
@@ -49,12 +51,13 @@ class Colaborador:
                     Colaborador.updateColaborador(newColaborador, colaborador)
             else:
                 Colaborador.updateColaborador(invenziColaborador[0], colaborador)
+            sleep(settings.api_delay)
         return colaboradores
 
     @staticmethod
     def updateColaborador(colaboradorInvenzi, colaboradorAGHU):
         helper.printOrange(
-            f'Atualizando Colaborador: {colaboradorInvenzi["FirstName"]} - {colaboradorInvenzi["IdNumber"]}'
+            f'Verificando Colaborador: {colaboradorInvenzi.get("FirstName", "")} - {colaboradorInvenzi.get("IdNumber")}'
         )
         if colaboradorInvenzi["Cards"]:
             if (
@@ -69,39 +72,59 @@ class Colaborador:
             helper.printRed(
                 f"Erro ao adicionar acesso ao colaborador: {colaboradorInvenzi['CHID']}"
             )
-        colaboradorInvenzi["IdNumber"] = colaboradorAGHU["IdNumber"]
-        colaboradorInvenzi["FirstName"] = colaboradorAGHU["FirstName"]
-        colaboradorInvenzi["AuxText02"] = colaboradorAGHU["AuxText02"]
-        colaboradorInvenzi["AuxText03"] = colaboradorAGHU["AuxText03"]
-        colaboradorInvenzi["AuxText04"] = colaboradorAGHU["AuxText04"]
-        colaboradorInvenzi["AuxDte02"] = colaboradorAGHU["AuxDte02"]
-        colaboradorInvenzi["AuxDte03"] = colaboradorAGHU["AuxDte03"]
-        colaboradorInvenzi["CHState"] = colaboradorAGHU["CHState"]
-        colaboradorInvenzi["AuxLst02"] = ComboList.getIndex(
-            3, "AuxLst02", colaboradorAGHU["AuxLst02"]
-        )
-        colaboradorInvenzi["AuxLst01"] = ComboList.getIndex(
-            3, "AuxLst01", colaboradorAGHU["AuxLst01"]
-        )
-        colaboradorInvenzi["AuxLst03"] = ComboList.getIndex(
-            3, "AuxLst03", colaboradorAGHU["AuxLst03"]
-        )
-        colaboradorInvenzi["AuxLst04"] = ComboList.getIndex(
-            3, "AuxLst04", colaboradorAGHU["AuxLst04"]
-        )
+
+        campos_mapeados = {
+            "IdNumber": colaboradorAGHU["IdNumber"],
+            "FirstName": colaboradorAGHU["FirstName"],
+            "AuxText02": colaboradorAGHU["AuxText02"],
+            "AuxText03": colaboradorAGHU["AuxText03"],
+            "AuxText04": colaboradorAGHU["AuxText04"],
+            "AuxDte02": colaboradorAGHU["AuxDte02"],
+            "AuxDte03": colaboradorAGHU["AuxDte03"],
+            "CHState": colaboradorAGHU["CHState"],
+            "AuxLst02": ComboList.getIndex(3, "AuxLst02", colaboradorAGHU["AuxLst02"]),
+            "AuxLst01": ComboList.getIndex(3, "AuxLst01", colaboradorAGHU["AuxLst01"]),
+            "AuxLst03": ComboList.getIndex(3, "AuxLst03", colaboradorAGHU["AuxLst03"]),
+            "AuxLst04": ComboList.getIndex(3, "AuxLst04", colaboradorAGHU["AuxLst04"])
+        }
+
+        precisa_atualizar = False
+        for chave, valor_novo in campos_mapeados.items():
+            valor_atual = colaboradorInvenzi.get(chave)
+            if str(valor_atual).replace('T', ' ') != str(valor_novo).replace('T', ' '):
+                colaboradorInvenzi[chave] = valor_novo
+                precisa_atualizar = True
+
+        if not precisa_atualizar:
+            helper.printGreen(f"Skip Colaborador: {colaboradorAGHU.get('FirstName', '')} - {colaboradorAGHU.get('IdNumber')} (Já sincronizado)")
+            return True
+
         try:
-            response = requests.put(
-                f"{settings.baseUrl}/cardholders",
-                data=json.dumps(colaboradorInvenzi, default=str),
-                headers={"Content-Type": "application/json"},
-                verify=False,
-            )
+            max_retries = 3
+            for attempt in range(max_retries):
+                try:
+                    response = requests.put(
+                        f"{settings.baseUrl}/cardholders",
+                        data=json.dumps(colaboradorInvenzi, default=str),
+                        headers={"Content-Type": "application/json"},
+                        verify=False,
+                        timeout=60
+                    )
+                    break
+                except (requests.exceptions.ReadTimeout, requests.exceptions.ConnectTimeout) as e:
+                    if attempt < max_retries - 1:
+                        helper.printOrange(f"Timeout ao atualizar Colaborador: {colaboradorInvenzi.get('FirstName', '')} - {colaboradorInvenzi.get('IdNumber')}. Tentando novamente ({attempt + 1}/{max_retries})...")
+                        sleep(2)
+                    else:
+                        raise e
+
             if response.status_code == 204:
+                helper.printGreen(f"Atualizado Colaborador: {colaboradorInvenzi.get('FirstName', '')} - {colaboradorInvenzi.get('IdNumber')}")
                 return True
             else:
                 return False
         except Exception as error:
-            helper.printRed(f"Erro Ao Atualizar Colaborador: {error}")
+            helper.printRed(f"Erro ao atualizar Colaborador: {colaboradorInvenzi.get('FirstName', '')} - {colaboradorInvenzi.get('IdNumber')} | {error}")
             return False
 
     @staticmethod
@@ -122,7 +145,7 @@ class Colaborador:
             "AuxLst04": ComboList.getIndex(3, "AuxLst04", colaborador["AuxLst04"]),
         }
         helper.printOrange(
-            f'Criando Colaborador: {colaborador["FirstName"]} - {colaborador["IdNumber"]}'
+            f'Criando Colaborador: {colaborador.get("FirstName", "")} - {colaborador.get("IdNumber")}'
         )
         try:
             requestColaborador = requests.post(
@@ -130,12 +153,14 @@ class Colaborador:
                 data=json.dumps(colaboradorData, default=str),
                 headers={"Content-Type": "application/json"},
                 verify=False,
+                timeout=30
             )
             if requestColaborador.status_code == 201:
+                helper.printGreen(f"Criado Colaborador: {colaborador.get('FirstName', '')} - {colaborador.get('IdNumber')}")
                 return requestColaborador.json()
             else:
                 helper.printRed(
-                    f'Erro ao criar Colaborador: {colaborador["FirstName"]} - {colaborador["IdNumber"]}'
+                    f'Erro ao criar Colaborador: {colaborador.get("FirstName", "")} - {colaborador.get("IdNumber")}'
                 )
                 helper.printRed(requestColaborador.text)
                 return None
@@ -155,6 +180,7 @@ class Colaborador:
                 data=json.dumps(user, default=str),
                 headers={"Content-Type": "application/json"},
                 verify=False,
+                timeout=30
             )
             return True
         except requests.exceptions as error:
@@ -171,6 +197,7 @@ class Colaborador:
                 data=json.dumps(user, default=str),
                 headers={"Content-Type": "application/json"},
                 verify=False,
+                timeout=30
             )
             return True
         except requests.exceptions as error:
